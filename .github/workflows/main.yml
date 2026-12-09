@@ -1,9 +1,13 @@
-name: Build Android Base APK
+name: Build and Save Android Template APK
 on:
   workflow_dispatch:
   push:
     paths:
       - 'android_src/**'
+
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -13,13 +17,20 @@ jobs:
         with:
           java-version: '17'
           distribution: 'temurin'
+      - uses: android-actions/setup-android@v3
       - uses: gradle/actions/setup-gradle@v3
         with:
           gradle-version: '8.2'
           cache-disabled: true
-      - working-directory: android_src
-        run: gradle assembleDebug --no-daemon --info | grep -E "FAILURE|What went wrong|e:|Exception" -A 5 || gradle assembleDebug --no-daemon
-      - uses: actions/upload-artifact@v4
-        with:
-          name: base-apk
-          path: android_src/app/build/outputs/apk/debug/app-debug.apk
+      - name: Build Debug APK
+        working-directory: android_src
+        run: gradle assembleDebug --no-daemon
+      - name: Save base.apk directly to repo
+        run: |
+          mkdir -p android_template
+          cp android_src/app/build/outputs/apk/debug/app-debug.apk android_template/base.apk
+          git config user.name "GitHub Actions"
+          git config user.email "actions@github.com"
+          git add android_template/base.apk
+          git commit -m "Auto-build and update android_template/base.apk" || exit 0
+          git push
