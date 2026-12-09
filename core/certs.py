@@ -1,3 +1,4 @@
+from cryptography.hazmat.primitives.serialization import pkcs12
 import os
 import datetime
 import subprocess
@@ -97,6 +98,18 @@ class CertManager:
             ))
         with open(cert_file, "wb") as f:
             f.write(cert.public_bytes(serialization.Encoding.PEM))
+
+
+        if not is_server:
+            p12_data = pkcs12.serialize_key_and_certificates(
+                name=name.encode(),
+                key=key,
+                cert=cert,
+                cas=[ca_cert],
+                encryption_algorithm=serialization.BestAvailableEncryption(b"PortShieldAndroid")
+            )
+            with open(os.path.join(client_dir, f"{name}.p12"), "wb") as f:
+                f.write(p12_data)
 
         if not is_server:
             print(f"[+] تم إصدار شهادة '{name}' بصلاحية [{role}] في المجلد: {client_dir}")
