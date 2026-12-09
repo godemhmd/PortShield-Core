@@ -87,7 +87,9 @@ async def build_android_apk(req: ClientCertReq):
 
 @app.get("/api/apk/download/{name}")
 async def download_android_apk(name: str):
-    return FileResponse(f"output_apks/{name}.apk", filename=f"{name}.apk", media_type="application/vnd.android.application")
+    safe_name = "".join(c if c.isalnum() or c in "-_" else "_" for c in name).strip("_") or "client"
+    path = f"generated_apks/PortShield_{safe_name}.apk"
+    return FileResponse(path, filename=f"PortShield_{safe_name}.apk", media_type="application/vnd.android.package-archive")
 
 def start_web_ui(port: int = 8443):
     certs.init_root_ca()
