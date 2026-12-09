@@ -1,46 +1,85 @@
-import ssl
+import ssl, webbrowser, threading
 import uvicorn
-from fastapi import FastAPI, WebSocket, WebSocketDisconnect, Request
+from fastapi import FastAPI, WebSocket, WebSocketDisconnect
 from fastapi.responses import HTMLResponse
+from pydantic import BaseModel
+from core.network import NetworkManager
+from core.certs import CertManager
 
-app = FastAPI(title="SecureCommHub")
+app = FastAPI(title="PortShield-Core")
+net = NetworkManager()
+certs = CertManager()
+
+state = {"port": 8443, "proto": "TCP"}
+
+class PortReq(BaseModel):
+    port: int
+    proto: str
+
+class ClientCertReq(BaseModel):
+    name: str
+    role: str
+
+class SSLReq(BaseModel):
+    domain: str
+    email: str
 
 @app.get("/", response_class=HTMLResponse)
-async def home(request: Request):
-    return """
-    <html dir="rtl">
-        <head><meta charset="utf-8"><title>SecureCommHub</title></head>
-        <body style="font-family: sans-serif; text-align: center; padding-top: 50px; background: #121212; color: #fff;">
-            <h2>✅ نظام الاتصالات الآمن يعمل بنجاح</h2>
-            <p>الاتصال مشفر ومؤمن بالشهادات الرقمية.</p>
-        </body>
-    </html>
-    """
+async def dashboard():
+    with open("templates/index.html", "r", encoding="utf-8") as f:
+        return f.read()
+
+@app.get("/api/status")
+async def get_status():
+    return {
+        "local_ip": net.get_local_ip(),
+        "public_ip": net.get_public_ip(),
+        "port": state["port"],
+        "proto": state["proto"]
+    }
+
+@app.post("/api/port")
+async def configure_port(req: PortReq):
+    state["port"] = req.port
+    state["proto"] = req.proto
+    net.allow_ufw_port(req.port, req.proto)
+    upnp_ok = net.open_port_upnp(req.port, req.proto)
+    msg = f"تم ضبط البورت {req.port}/{req.proto}. " + ("تم الفتح عبر UPnP." if upnp_ok else "تأكد من توجيهه في الراوتر يدوياً.")
+    return {"ok": True, "message": msg}
+
+@app.post("/api/certs/client")
+async def create_client_cert(req: ClientCertReq):
+    certs.generate_signed_cert(req.name.strip(), role=req.role)
+    return {"ok": True, "message": f"تم إصدار شهادة '{req.name}' بصلاحية [{req.role}] بنجاح."}
+
+@app.post("/api/certs/ssl")
+async def create_ssl_cert(req: SSLReq):
+    certs.request_letsencrypt_cert(req.domain.strip(), req.email.strip())
+    return {"ok": True, "message": f"تمت محاولة إصدار شهادة SSL للنطاق {req.domain}. راجع الطرفية للتفاصيل."}
 
 @app.websocket("/ws")
 async def websocket_endpoint(websocket: WebSocket):
     await websocket.accept()
     client_ip = websocket.client.host
-    print(f"\n[+] اتصال جديد وارد من: {client_ip}")
+    print(f"[+] اتصال جديد وارد من: {client_ip}")
     try:
         while True:
             data = await websocket.receive_json()
-            msg_type = data.get("type", "DATA")
-            payload = data.get("payload", "")
-            print(f"[{client_ip}] استلام [{msg_type}]: {payload}")
-            await websocket.send_json({"status": "received", "type": msg_type})
+            await websocket.send_json({"status": "received", "type": data.get("type", "DATA")})
     except WebSocketDisconnect:
         print(f"[-] انقطع الاتصال مع: {client_ip}")
 
-def run_server(port: int, cert_file: str, key_file: str, ca_file: str, require_client_cert: bool = False):
-    print(f"\n[*] تشغيل الخادم الآمن على البورت {port} ...")
-    ssl_reqs = ssl.CERT_REQUIRED if require_client_cert else ssl.CERT_OPTIONAL
+def start_web_ui(port: int = 8443):
+    certs.init_root_ca()
+    state["port"] = port
+    threading.Timer(1.5, lambda: webbrowser.open(f"https://localhost:{port}")).start()
+    print(f"\n🚀 لوحة التحكم تعمل الآن على: https://localhost:{port}")
     uvicorn.run(
         app,
         host="0.0.0.0",
         port=port,
-        ssl_keyfile=key_file,
-        ssl_certfile=cert_file,
-        ssl_ca_certs=ca_file,
-        ssl_cert_reqs=ssl_reqs
+        ssl_keyfile=certs.server_key_path,
+        ssl_certfile=certs.server_cert_path,
+        ssl_ca_certs=certs.ca_cert_path,
+        ssl_cert_reqs=ssl.CERT_OPTIONAL
     )
