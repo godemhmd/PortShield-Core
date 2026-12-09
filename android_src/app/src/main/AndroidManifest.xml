@@ -1,9 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://android.com">
-    <uses-permission android:name="android.permission.INTERNET" />
-    <application android:label="PortShield Client">
+
+    <application
+        android:allowBackup="true"
+        android:label="PortShield Client">
         <activity
-            android:name="com.portshield.client.MainActivity"
+            android:name=".MainActivity"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -11,4 +13,7 @@
             </intent-filter>
         </activity>
     </application>
+
+    <uses-permission android:name="android.permission.INTERNET" />
+
 </manifest>
