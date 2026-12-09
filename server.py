@@ -1,3 +1,4 @@
+from core.apk_builder import APKBuilder
 import ssl, webbrowser, threading
 import uvicorn
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
@@ -68,6 +69,25 @@ async def websocket_endpoint(websocket: WebSocket):
             await websocket.send_json({"status": "received", "type": data.get("type", "DATA")})
     except WebSocketDisconnect:
         print(f"[-] انقطع الاتصال مع: {client_ip}")
+
+
+apk_builder = APKBuilder()
+
+@app.post("/api/apk/build")
+async def build_android_apk(req: ClientCertReq):
+    name = req.name.strip()
+    certs.generate_signed_cert(name, role=req.role)
+    p12_path = f"certs/client_{name}/{name}.p12"
+    host = net.get_public_ip()
+    try:
+        apk_path = apk_builder.build_client_apk(name, req.role, host, state["port"], p12_path)
+        return {"ok": True, "message": f"تم بناء التطبيق بنجاح: {apk_path}", "download_url": f"/api/apk/download/{name}"}
+    except Exception as e:
+        return {"ok": False, "message": f"خطأ أثناء البناء: {str(e)}"}
+
+@app.get("/api/apk/download/{name}")
+async def download_android_apk(name: str):
+    return FileResponse(f"output_apks/{name}.apk", filename=f"{name}.apk", media_type="application/vnd.android.application")
 
 def start_web_ui(port: int = 8443):
     certs.init_root_ca()
