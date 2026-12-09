@@ -1,3 +1,4 @@
+import secrets
 from cryptography.hazmat.primitives.serialization import pkcs12
 import os
 import datetime
@@ -101,18 +102,20 @@ class CertManager:
 
 
         if not is_server:
+            p12_pass = secrets.token_urlsafe(12)
             p12_data = pkcs12.serialize_key_and_certificates(
                 name=name.encode(),
                 key=key,
                 cert=cert,
                 cas=[ca_cert],
-                encryption_algorithm=serialization.BestAvailableEncryption(b"gode123")
+                encryption_algorithm=serialization.BestAvailableEncryption(p12_pass.encode())
             )
             with open(os.path.join(client_dir, f"{name}.p12"), "wb") as f:
                 f.write(p12_data)
-
-        if not is_server:
-            print(f"[+] تم إصدار شهادة '{name}' بصلاحية [{role}] في المجلد: {client_dir}")
+            with open(os.path.join(client_dir, "password.txt"), "w") as f:
+                f.write(p12_pass)
+            print(f"[+] تم إصدار شهادة '{name}' بصلاحية [{role}] | كلمة مرور الشهادة: {p12_pass}")
+            return p12_pass
 
     def request_letsencrypt_cert(self, domain: str, email: str):
         print(f"[*] جاري طلب شهادة رسمية معترف بها في كروم للنطاق: {domain} ...")

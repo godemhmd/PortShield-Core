@@ -77,12 +77,12 @@ apk_builder = APKBuilder()
 @app.post("/api/apk/build")
 async def build_android_apk(req: ClientCertReq):
     name = req.name.strip()
-    certs.generate_signed_cert(name, role=req.role)
+    p12_pass = certs.generate_signed_cert(name, role=req.role)
     p12_path = f"certs/client_{name}/{name}.p12"
     host = net.get_public_ip()
     try:
-        apk_path = apk_builder.build_client_apk(name, host, state["port"], p12_path)
-        return {"ok": True, "message": f"تم بناء التطبيق بنجاح: {apk_path}", "download_url": f"/api/apk/download/{name}"}
+        apk_path = apk_builder.build_client_apk(name, host, state["port"], p12_path, p12_password=p12_pass)
+        return {"ok": True, "message": f"تم بناء التطبيق بنجاح: {apk_path} | كلمة مرور الشهادة (P12): {p12_pass}", "download_url": f"/api/apk/download/{name}"}
     except Exception as e:
         return {"ok": False, "message": f"خطأ أثناء البناء: {str(e)}"}
 
