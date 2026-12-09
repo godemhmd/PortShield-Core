@@ -2,7 +2,9 @@
 <manifest xmlns:android="http://android.com">
     <uses-permission android:name="android.permission.INTERNET" />
     <application android:label="PortShield Client">
-        <activity android:name=".MainActivity" android:exported="true">
+        <activity
+            android:name="com.portshield.client.MainActivity"
+            android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
