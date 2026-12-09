@@ -106,7 +106,7 @@ class CertManager:
                 key=key,
                 cert=cert,
                 cas=[ca_cert],
-                encryption_algorithm=serialization.BestAvailableEncryption(b"PortShieldAndroid")
+                encryption_algorithm=serialization.BestAvailableEncryption(b"gode123")
             )
             with open(os.path.join(client_dir, f"{name}.p12"), "wb") as f:
                 f.write(p12_data)

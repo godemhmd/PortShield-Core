@@ -26,7 +26,7 @@ class APKBuilder:
                 "-dname", "CN=PortShield,O=Android,C=US"
             ], check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
-    def build_client_apk(self, client_name: str, server_host: str, server_port: int, p12_path: str, p12_password: str = "portshield"):
+    def build_client_apk(self, client_name: str, server_host: str, server_port: int, p12_path: str, p12_password: str = "NewPass123"):
         if not os.path.exists(self.template_path):
             raise FileNotFoundError(f"ملف القالب {self.template_path} غير موجود بعد.")
 
