@@ -80,7 +80,7 @@ async def build_android_apk(req: ClientCertReq):
     p12_path = f"certs/client_{name}/{name}.p12"
     host = net.get_public_ip()
     try:
-        apk_path = apk_builder.build_client_apk(name, req.role, host, state["port"], p12_path)
+        apk_path = apk_builder.build_client_apk(name, host, state["port"], p12_path)
         return {"ok": True, "message": f"تم بناء التطبيق بنجاح: {apk_path}", "download_url": f"/api/apk/download/{name}"}
     except Exception as e:
         return {"ok": False, "message": f"خطأ أثناء البناء: {str(e)}"}
