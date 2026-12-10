@@ -67,7 +67,7 @@ pip install -r requirements.txt
 To start the **PortShield-Core** control server in one command (لتشغيل لوحة التحكم بأمر واحد):
 
 ```bash
-cd ~/secure-comm-hub && source venv/bin/activate && python3 main.py
+cd PortShield-Core && source venv/bin/activate && python3 main.py
 ```
 
 Once started, open your browser and navigate to `https://localhost:8443` (or the local URL displayed in your terminal).
