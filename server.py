@@ -21,6 +21,9 @@ class PortReq(BaseModel):
 class ClientCertReq(BaseModel):
     name: str
     role: str
+    mode: str = "local"
+    custom_host: str = ""
+    custom_port: int = 8443
 
 class SSLReq(BaseModel):
     domain: str
@@ -79,9 +82,17 @@ async def build_android_apk(req: ClientCertReq):
     name = req.name.strip()
     p12_pass = certs.generate_signed_cert(name, role=req.role)
     p12_path = f"certs/client_{name}/{name}.p12"
-    host = net.get_public_ip()
+    if req.mode == "local":
+        host = net.get_local_ip()
+        port = state["port"]
+    elif req.mode == "custom" and req.custom_host.strip():
+        host = req.custom_host.strip()
+        port = int(req.custom_port) if req.custom_port else state["port"]
+    else:
+        host = net.get_public_ip()
+        port = state["port"]
     try:
-        apk_path = apk_builder.build_client_apk(name, host, state["port"], p12_path, p12_password=p12_pass)
+        apk_path = apk_builder.build_client_apk(name, host, port, p12_path, p12_password=p12_pass)
         return {"ok": True, "message": f"تم بناء التطبيق بنجاح: {apk_path} | كلمة مرور الشهادة (P12): {p12_pass}", "download_url": f"/api/apk/download/{name}"}
     except Exception as e:
         return {"ok": False, "message": f"خطأ أثناء البناء: {str(e)}"}

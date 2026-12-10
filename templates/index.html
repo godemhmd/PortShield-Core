@@ -44,6 +44,8 @@ input,select{width:100%;padding:10px;border-radius:8px;border:1px solid #475569;
 <div class="panel"><div><h3 id="t2">🔑 شهادة طرف جديد</h3>
 <div class="form-group"><label id="c1">اسم الطرف</label><input type="text" id="client-name" placeholder="Ahmad"></div>
 <div class="form-group"><label id="c2">الصلاحية</label><select id="client-role"><option value="DATA_ONLY">DATA_ONLY</option><option value="CMD_ONLY">CMD_ONLY</option><option value="FULL_ACCESS">FULL_ACCESS</option></select></div>
+<div class="form-group"><label id="c3">وضع الاتصال (Network Mode)</label><select id="conn-mode" onchange="toggleCustomHost()"><option value="local">🏠 شبكة محلية (Local Wi-Fi IP)</option><option value="custom">🚇 نفق خارجي / مخصص (Tunnel / Custom)</option><option value="public">🌍 IP عام مباشر (Public IP)</option></select></div>
+<div id="custom-box" style="display:none;gap:6px;margin-bottom:8px"><input type="text" id="custom-host" placeholder="Host / Tunnel URL" style="flex:2"><input type="number" id="custom-port" placeholder="Port" value="8443" style="flex:1"></div>
 </div><button class="action-btn" id="b2" onclick="createClientCert()">توليد الشهادة</button>
 <button class="action-btn" style="background:#22c55e;margin-top:8px" id="b_apk" onclick="buildApk()">📱 توليد وتحميل تطبيق أندرويد (APK)</button></div>
 <div class="panel"><div><h3 id="t3">🌐 شهادة Let's Encrypt</h3>
@@ -63,11 +65,16 @@ async function openPort(){const p=document.getElementById("port-input").value,r=
 async function createClientCert(){const n=document.getElementById("client-name").value,r=document.getElementById("client-role").value;if(!n)return;const res=await fetch("/api/certs/client",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name:n,role:r})}),d=await res.json();log(d.message,"#4ade80")}
 async function requestSSL(){const d=document.getElementById("domain-input").value,e=document.getElementById("email-input").value;if(!d||!e)return;const res=await fetch("/api/certs/ssl",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({domain:d,email:e})}),r=await res.json();log(r.message,"#38bdf8")}
 
+function toggleCustomHost(){
+    const m=document.getElementById("conn-mode").value;
+    document.getElementById("custom-box").style.display=(m==="custom")?"flex":"none";
+}
 async function buildApk(){
     const n=document.getElementById("client-name").value,r=document.getElementById("client-role").value;
+    const m=document.getElementById("conn-mode").value,ch=document.getElementById("custom-host").value,cp=document.getElementById("custom-port").value;
     if(!n)return alert("أدخل اسم الطرف أولاً");
-    log(`⏳ جاري بناء تطبيق الأندرويد لـ ${n}...`,"#fbbf24");
-    const res=await fetch("/api/apk/build",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name:n,role:r})});
+    log(`⏳ جاري بناء تطبيق الأندرويد لـ ${n} (${m})...`,"#fbbf24");
+    const res=await fetch("/api/apk/build",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name:n,role:r,mode:m,custom_host:ch,custom_port:+cp||8443})});
     const d=await res.json();
     if(d.ok){
         log(d.message,"#4ade80");
