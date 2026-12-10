@@ -1,6 +1,5 @@
 import os
 import json
-import shutil
 import zipfile
 import subprocess
 
@@ -26,7 +25,7 @@ class APKBuilder:
                 "-dname", "CN=PortShield,O=Android,C=US"
             ], check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
-    def build_client_apk(self, client_name: str, server_host: str, server_port: int, p12_path: str, p12_password: str = "NewPass123"):
+    def build_client_apk(self, client_name: str, server_host: str, server_port: int, p12_path: str, p12_password: str = "PortShieldAndroid", role: str = "FULL_ACCESS"):
         if not os.path.exists(self.template_path):
             raise FileNotFoundError(f"ملف القالب {self.template_path} غير موجود بعد.")
 
@@ -38,10 +37,10 @@ class APKBuilder:
             "client_name": client_name,
             "server_host": server_host,
             "server_port": int(server_port),
-            "p12_password": p12_password
+            "p12_password": p12_password,
+            "role": role
         }, indent=2).encode("utf-8")
 
-        # نسخ الملفات من القالب مع استبعاد التوقيع القديم وحقن الإعدادات والشهادة
         with zipfile.ZipFile(self.template_path, 'r') as zin:
             with zipfile.ZipFile(unsigned_apk, 'w', zipfile.ZIP_DEFLATED) as zout:
                 for item in zin.infolist():
@@ -53,7 +52,6 @@ class APKBuilder:
                 zout.writestr("assets/config.json", config_data)
                 zout.write(p12_path, "assets/client.p12")
 
-        # توقيع التطبيق النهائي ليعمل على أي هاتف أندرويد
         subprocess.run([
             "apksigner", "sign",
             "--ks", self.keystore_path,
