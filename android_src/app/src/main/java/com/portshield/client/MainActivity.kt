@@ -2,19 +2,25 @@ package com.portshield.client
 
 import android.app.Activity
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.widget.*
 import okhttp3.*
 import org.json.JSONObject
 import java.security.KeyStore
 import java.security.SecureRandom
 import java.security.cert.X509Certificate
+import java.util.concurrent.TimeUnit
 import javax.net.ssl.*
 
 class MainActivity : Activity() {
     private var webSocket: WebSocket? = null
     private lateinit var statusText: TextView
     private lateinit var logText: TextView
+    private lateinit var scrollView: ScrollView
     private lateinit var msgInput: EditText
+    private val handler = Handler(Looper.getMainLooper())
+    private var isDestroyedFlag = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -34,21 +40,37 @@ class MainActivity : Activity() {
             setHintTextColor(0xFF94A3B8.toInt())
         }
         val sendBtn = Button(this).apply {
-            text = "Send"
+            text = "SEND"
             setOnClickListener { sendData() }
         }
         logText = TextView(this).apply {
             text = ""
             textSize = 14f
             setTextColor(0xFF4ADE80.toInt())
+        }
+        scrollView = ScrollView(this).apply {
             setPadding(0, 30, 0, 0)
+            addView(logText)
         }
         layout.addView(statusText)
         layout.addView(msgInput)
         layout.addView(sendBtn)
-        layout.addView(logText)
+        layout.addView(scrollView)
         setContentView(layout)
         connectSecurely()
+    }
+
+    private fun appendLog(line: String) {
+        runOnUiThread {
+            logText.append("\n$line")
+            scrollView.post { scrollView.fullScroll(ScrollView.FOCUS_DOWN) }
+        }
+    }
+
+    private fun scheduleReconnect() {
+        if (!isDestroyedFlag) {
+            handler.postDelayed({ connectSecurely() }, 5000)
+        }
     }
 
     private fun connectSecurely() {
@@ -74,6 +96,7 @@ class MainActivity : Activity() {
             sslContext.init(kmf.keyManagers, trustAll, SecureRandom())
 
             val client = OkHttpClient.Builder()
+                .pingInterval(20, TimeUnit.SECONDS)
                 .sslSocketFactory(sslContext.socketFactory, trustAll[0] as X509TrustManager)
                 .hostnameVerifier { _, _ -> true }
                 .build()
@@ -85,15 +108,36 @@ class MainActivity : Activity() {
                         statusText.text = "Connected ($host:$port)"
                         statusText.setTextColor(0xFF4ADE80.toInt())
                     }
+                    appendLog("[System]: Secure mTLS channel established.")
                 }
                 override fun onMessage(ws: WebSocket, text: String) {
-                    runOnUiThread { logText.append("\n[Server]: $text") }
+                    try {
+                        val json = JSONObject(text)
+                        val type = json.optString("type", "")
+                        if (type == "CMD") {
+                            val cmd = json.optString("payload", "")
+                            appendLog("[Server CMD]: $cmd")
+                            ws.send(JSONObject().put("type", "ACK").put("payload", "Executed: $cmd").toString())
+                        } else {
+                            appendLog("[Server]: ${json.optString("reply", text)}")
+                        }
+                    } catch (e: Exception) {
+                        appendLog("[Server]: $text")
+                    }
+                }
+                override fun onClosed(ws: WebSocket, code: Int, reason: String) {
+                    runOnUiThread {
+                        statusText.text = "Disconnected. Reconnecting..."
+                        statusText.setTextColor(0xFFFBBF24.toInt())
+                    }
+                    scheduleReconnect()
                 }
                 override fun onFailure(ws: WebSocket, t: Throwable, response: Response?) {
                     runOnUiThread {
-                        statusText.text = "Failed: ${t.message}"
+                        statusText.text = "Failed: ${t.message} (Retrying...)"
                         statusText.setTextColor(0xFFEF4444.toInt())
                     }
+                    scheduleReconnect()
                 }
             })
         } catch (e: Exception) {
@@ -105,8 +149,15 @@ class MainActivity : Activity() {
         val text = msgInput.text.toString()
         if (text.isNotEmpty()) {
             webSocket?.send(JSONObject().put("type", "DATA").put("payload", text).toString())
-            logText.append("\n[You]: $text")
+            appendLog("[You]: $text")
             msgInput.text.clear()
         }
+    }
+
+    override fun onDestroy() {
+        isDestroyedFlag = true
+        handler.removeCallbacksAndMessages(null)
+        webSocket?.close(1000, "App closed")
+        super.onDestroy()
     }
 }
