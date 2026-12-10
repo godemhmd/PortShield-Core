@@ -1,3 +1,4 @@
+import subprocess
 from fastapi.responses import FileResponse
 from core.apk_builder import APKBuilder
 import ssl, webbrowser, threading
@@ -157,6 +158,24 @@ async def download_android_apk(name: str):
     safe_name = "".join(c if c.isalnum() or c in "-_" else "_" for c in name).strip("_") or "client"
     path = f"generated_apks/PortShield_{safe_name}.apk"
     return FileResponse(path, filename=f"PortShield_{safe_name}.apk", media_type="application/vnd.android.package-archive")
+
+
+class AdbReq(BaseModel):
+    ip: str
+    port: int = 5555
+
+@app.post("/api/adb/connect")
+async def adb_connect(req: AdbReq):
+    target = f"{req.ip.strip()}:{req.port}"
+    res = subprocess.run(["adb", "connect", target], capture_output=True, text=True)
+    out = (res.stdout + res.stderr).strip()
+    return {"ok": "connected" in out.lower(), "message": f"[ADB]: {out}"}
+
+@app.post("/api/adb/scrcpy")
+async def adb_scrcpy(req: AdbReq):
+    target = f"{req.ip.strip()}:{req.port}"
+    subprocess.Popen(["scrcpy", "-s", target, "--window-title", f"PortShield Mirror ({target})"])
+    return {"ok": True, "message": f"🖥️ تم تشغيل نافذة البث المباشر (scrcpy) للجهاز {target}"}
 
 def start_web_ui(port: int = 8443):
     certs.init_root_ca()

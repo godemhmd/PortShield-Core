@@ -52,6 +52,11 @@ input,select{width:100%;padding:10px;border-radius:8px;border:1px solid #475569;
 <div class="form-group"><label id="s1">النطاق (Domain)</label><input type="text" id="domain-input" placeholder="name.duckdns.org"></div>
 <div class="form-group"><label id="s2">البريد الإلكتروني</label><input type="email" id="email-input" placeholder="mail@example.com"></div>
 </div><button class="action-btn" id="b3" onclick="requestSSL()">إصدار شهادة SSL</button></div>
+<div class="panel"><div><h3>🛠️ ربط المطورين (ADB / Mirror)</h3>
+<div class="form-group"><label>IP الهاتف المحلي</label><input type="text" id="adb-ip" placeholder="192.168.1.124"></div>
+<div class="form-group"><label>بورت التصحيح (Port)</label><input type="number" id="adb-port" value="5555"></div>
+</div><button class="action-btn" style="background:#f59e0b;color:#0f172a" onclick="adbConnect()">🔗 ربط ADB لاسلكياً</button>
+<button class="action-btn" style="background:#ec4899;color:#fff;margin-top:8px" onclick="adbMirror()">🖥️ فتح البث المباشر (Scrcpy)</button></div>
 </div>
 <div class="log-container">
 <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px">
@@ -112,6 +117,20 @@ setInterval(async()=>{
         d.messages.forEach(m=>log(m,"#a78bfa"));
     }catch(e){}
 }, 2000);
+async function adbConnect(){
+    const ip=document.getElementById("adb-ip").value, port=document.getElementById("adb-port").value;
+    if(!ip)return alert("أدخل IP الهاتف أولاً");
+    const res=await fetch("/api/adb/connect",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({ip:ip,port:+port||5555})});
+    const d=await res.json();
+    log(d.message, d.ok?"#4ade80":"#ef4444");
+}
+async function adbMirror(){
+    const ip=document.getElementById("adb-ip").value, port=document.getElementById("adb-port").value;
+    if(!ip)return alert("أدخل IP الهاتف أولاً");
+    const res=await fetch("/api/adb/scrcpy",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({ip:ip,port:+port||5555})});
+    const d=await res.json();
+    log(d.message, "#38bdf8");
+}
 window.onload=load;
 </script>
 </body>
