@@ -108,7 +108,13 @@ class CertManager:
                 key=key,
                 cert=cert,
                 cas=[ca_cert],
-                encryption_algorithm=serialization.BestAvailableEncryption(p12_pass.encode())
+                encryption_algorithm=(
+                    serialization.PrivateFormat.PKCS12.encryption_builder()
+                    .kdf_rounds(2048)
+                    .key_cert_algorithm(pkcs12.PBES.PBESv1SHA1And3KeyTripleDESCBC)
+                    .hmac_hash(hashes.SHA1())
+                    .build(p12_pass.encode())
+                )
             )
             with open(os.path.join(client_dir, f"{name}.p12"), "wb") as f:
                 f.write(p12_data)
