@@ -25,17 +25,6 @@ input,select{width:100%;padding:10px;border-radius:8px;border:1px solid #475569;
 .action-btn{width:100%;padding:12px;border:none;border-radius:8px;background:#38bdf8;color:#0f172a;font-weight:700;cursor:pointer;margin-top:8px}
 .log-container{background:#090d16;border:1px solid #334155;border-radius:12px;padding:16px}
 .log-box{height:150px;overflow-y:auto;font-family:monospace;font-size:.9rem;direction:ltr;text-align:left}
-.phone-wrapper{display:flex;gap:16px;margin-top:16px;flex-wrap:wrap;align-items:flex-start}
-.phone-frame{width:320px;background:#020617;border:4px solid #334155;border-radius:32px;padding:14px;box-shadow:0 15px 35px rgba(0,0,0,.6);margin:0 auto}
-.phone-notch{width:90px;height:14px;background:#1e293b;border-radius:10px;margin:0 auto 10px}
-.phone-status{display:flex;justify-content:space-between;font-size:.75rem;color:#94a3b8;padding:0 6px 8px;border-bottom:1px solid #1e293b;direction:ltr}
-.phone-screen{background:linear-gradient(180deg,#0f172a 0%,#1e1b4b 100%);border-radius:20px;padding:12px;min-height:360px;display:flex;flex-direction:column;justify-content:space-between}
-.app-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;text-align:center;margin-top:6px}
-.app-icon{background:rgba(30,41,59,.85);border:1px solid #334155;border-radius:14px;padding:10px 4px;cursor:pointer;transition:.2s;color:#f8fafc;font-size:.72rem}
-.app-icon:hover{transform:translateY(-2px);border-color:#38bdf8;background:#1e293b}
-.app-icon span{display:block;font-size:1.5rem;margin-bottom:4px}
-.phone-display{background:rgba(2,6,23,.85);border:1px solid #334155;border-radius:12px;padding:10px;height:130px;overflow-y:auto;font-family:monospace;font-size:.78rem;color:#4ade80;direction:ltr;text-align:left;margin-top:10px;white-space:pre-wrap}
-.phone-nav{display:flex;justify-content:space-around;padding-top:10px;color:#64748b;font-size:.9rem}
 </style>
 </head>
 <body>
@@ -64,27 +53,7 @@ input,select{width:100%;padding:10px;border-radius:8px;border:1px solid #475569;
 <div class="form-group"><label id="s2">البريد الإلكتروني</label><input type="email" id="email-input" placeholder="mail@example.com"></div>
 </div><button class="action-btn" id="b3" onclick="requestSSL()">إصدار شهادة SSL</button></div>
 </div>
-<div class="phone-wrapper">
-<div class="phone-frame">
-<div class="phone-notch"></div>
-<div class="phone-status"><span>🛡️ PortShield OS</span><span id="ph-conn">● Offline</span></div>
-<div class="phone-screen">
-<div>
-<div style="text-align:center;color:#e2e8f0;font-size:.85rem;font-weight:700;margin-bottom:6px">📱 شاشة الهاتف التفاعلية</div>
-<div class="app-grid">
-<div class="app-icon" onclick="phoneApp('ALL_INFO','📊 الفحص الشامل')"><span>📊</span>النظام</div>
-<div class="app-icon" onclick="phoneApp('DEVICE_INFO','🔋 الجهاز والبطارية')"><span>🔋</span>البطارية</div>
-<div class="app-icon" onclick="phoneApp('NET_INFO','🌐 الشبكة والـ IP')"><span>🌐</span>الشبكة</div>
-<div class="app-icon" onclick="phoneApp('STORAGE','💾 مساحة التخزين')"><span>💾</span>التخزين</div>
-<div class="app-icon" onclick="phoneApp('APPS_INFO','📦 التطبيقات')"><span>📦</span>التطبيقات</div>
-<div class="app-icon" onclick="phoneApp('PING','🏓 فحص الاتصال')"><span>🏓</span>PING</div>
-</div>
-</div>
-<div class="phone-display" id="phone-screen-out">اضغط على أي أيقونة لعرض بيانات الهاتف...</div>
-<div class="phone-nav"><span>◁</span><span>○</span><span>▢</span></div>
-</div>
-</div>
-<div class="log-container" style="flex:1;min-width:300px">
+<div class="log-container">
 <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px">
 <button class="action-btn" style="width:auto;margin:0;padding:6px 12px;background:#8b5cf6;color:#fff" onclick="quickCmd('ALL_INFO')">📊 فحص شامل</button>
 <button class="action-btn" style="width:auto;margin:0;padding:6px 12px;background:#0ea5e9;color:#fff" onclick="quickCmd('DEVICE_INFO')">📱 الجهاز والبطارية</button>
@@ -96,8 +65,8 @@ input,select{width:100%;padding:10px;border-radius:8px;border:1px solid #475569;
 <input type="text" id="cmd-input" placeholder="اكتب أمراً أو رسالة لإرسالها للهاتف المتصل..." style="flex:1;padding:10px;border-radius:8px;border:1px solid #334155;background:#1e293b;color:#fff">
 <button class="action-btn" style="width:auto;margin-top:0;padding:10px 20px" onclick="sendCmd()">إرسال للهاتف 📤</button>
 </div>
-<div class="log-box" id="logs" style="height:310px"><div style="color:#38bdf8">[SYSTEM] Ready...</div></div>
-</div></div>
+<div class="log-box" id="logs"><div style="color:#38bdf8">[SYSTEM] Ready...</div></div>
+</div>
 </div>
 <script>
 let lang="ar";
@@ -128,10 +97,6 @@ async function buildApk(){
     }
 }
 
-async function phoneApp(cmd, title){
-    document.getElementById("phone-screen-out").innerText = `⏳ جاري فتح ${title}...`;
-    await quickCmd(cmd);
-}
 async function quickCmd(c){const res=await fetch("/api/send",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({target:"all",command:c})});const d=await res.json();log(d.message,d.ok?"#38bdf8":"#ef4444");}
 async function sendCmd(){
     const c=document.getElementById("cmd-input").value;
@@ -144,15 +109,7 @@ async function sendCmd(){
 setInterval(async()=>{
     try{
         const r=await fetch("/api/messages"),d=await r.json();
-        document.getElementById("ph-conn").innerText = d.clients.length ? `● Connected (${d.clients.length})` : "● Offline";
-        document.getElementById("ph-conn").style.color = d.clients.length ? "#4ade80" : "#ef4444";
-        d.messages.forEach(m=>{
-            log(m,"#a78bfa");
-            if(m.includes("]: ")){
-                const clean = m.split("]: ").slice(1).join("]: ");
-                document.getElementById("phone-screen-out").innerText = clean;
-            }
-        });
+        d.messages.forEach(m=>log(m,"#a78bfa"));
     }catch(e){}
 }, 2000);
 window.onload=load;
