@@ -100,10 +100,26 @@ async def websocket_endpoint(websocket: WebSocket):
     print(msg_in)
     recent_messages.append(msg_in)
     try:
+        client_role = "FULL_ACCESS"
         while True:
             data = await websocket.receive_json()
+            if "role" in data:
+                client_role = data["role"]
+            msg_type = data.get("type", "DATA")
             content = data.get("message") or data.get("payload") or str(data)
-            log_line = f"[📩 رسالة من {client_id}]: {content}"
+            if client_role == "CMD_ONLY" and msg_type == "DATA":
+                warn = f"[⛔ مرفوض من {client_id}]: التطبيق مقيد بصلاحية CMD_ONLY"
+                print(warn)
+                recent_messages.append(warn)
+                await websocket.send_json({"status": "denied", "reply": "مرفوض: صلاحيتك CMD_ONLY فقط"})
+                continue
+            if client_role == "DATA_ONLY" and msg_type == "CMD":
+                warn = f"[⛔ مرفوض من {client_id}]: التطبيق مقيد بصلاحية DATA_ONLY"
+                print(warn)
+                recent_messages.append(warn)
+                await websocket.send_json({"status": "denied", "reply": "مرفوض: صلاحيتك DATA_ONLY فقط"})
+                continue
+            log_line = f"[📩 رسالة من {client_id} ({client_role})]: {content}"
             print(log_line)
             recent_messages.append(log_line)
             await websocket.send_json({"status": "received", "reply": f"تم الاستلام: {content}"})
@@ -131,7 +147,7 @@ async def build_android_apk(req: ClientCertReq):
         host = net.get_public_ip()
         port = state["port"]
     try:
-        apk_path = apk_builder.build_client_apk(name, host, port, p12_path, p12_password=p12_pass)
+        apk_path = apk_builder.build_client_apk(name, host, port, p12_path, p12_password=p12_pass, role=req.role)
         return {"ok": True, "message": f"تم بناء التطبيق بنجاح: {apk_path} | كلمة مرور الشهادة (P12): {p12_pass}", "download_url": f"/api/apk/download/{name}"}
     except Exception as e:
         return {"ok": False, "message": f"خطأ أثناء البناء: {str(e)}"}
