@@ -114,6 +114,7 @@ class ShieldService : Service() {
             t.equals("DEVICE_INFO", true) -> getDeviceInfo()
             t.equals("NET_INFO", true) -> getNetInfo()
             t.equals("STORAGE", true) -> getStorageInfo()
+            t.equals("APPS_INFO", true) -> "Installed Packages: " + packageManager.getInstalledApplications(0).size + " apps" 
             t.equals("ALL_INFO", true) -> "${getDeviceInfo()}\n${getNetInfo()}\n${getStorageInfo()}"
             t.startsWith("SHELL ", true) -> runShell(t.substring(6))
             else -> "Executed [$t] on $clientName"
