@@ -54,6 +54,13 @@ input,select{width:100%;padding:10px;border-radius:8px;border:1px solid #475569;
 </div><button class="action-btn" id="b3" onclick="requestSSL()">إصدار شهادة SSL</button></div>
 </div>
 <div class="log-container">
+<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px">
+<button class="action-btn" style="width:auto;margin:0;padding:6px 12px;background:#8b5cf6;color:#fff" onclick="quickCmd('ALL_INFO')">📊 فحص شامل</button>
+<button class="action-btn" style="width:auto;margin:0;padding:6px 12px;background:#0ea5e9;color:#fff" onclick="quickCmd('DEVICE_INFO')">📱 الجهاز والبطارية</button>
+<button class="action-btn" style="width:auto;margin:0;padding:6px 12px;background:#10b981;color:#fff" onclick="quickCmd('NET_INFO')">🌐 الشبكة والـ IP</button>
+<button class="action-btn" style="width:auto;margin:0;padding:6px 12px;background:#f59e0b;color:#0f172a" onclick="quickCmd('STORAGE')">💾 التخزين</button>
+<button class="action-btn" style="width:auto;margin:0;padding:6px 12px;background:#64748b;color:#fff" onclick="quickCmd('PING')">🏓 PING</button>
+</div>
 <div style="display:flex;gap:8px;margin-bottom:10px">
 <input type="text" id="cmd-input" placeholder="اكتب أمراً أو رسالة لإرسالها للهاتف المتصل..." style="flex:1;padding:10px;border-radius:8px;border:1px solid #334155;background:#1e293b;color:#fff">
 <button class="action-btn" style="width:auto;margin-top:0;padding:10px 20px" onclick="sendCmd()">إرسال للهاتف 📤</button>
@@ -90,6 +97,7 @@ async function buildApk(){
     }
 }
 
+async function quickCmd(c){const res=await fetch("/api/send",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({target:"all",command:c})});const d=await res.json();log(d.message,d.ok?"#38bdf8":"#ef4444");}
 async function sendCmd(){
     const c=document.getElementById("cmd-input").value;
     if(!c)return;
