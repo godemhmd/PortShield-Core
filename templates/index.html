@@ -53,7 +53,13 @@ input,select{width:100%;padding:10px;border-radius:8px;border:1px solid #475569;
 <div class="form-group"><label id="s2">البريد الإلكتروني</label><input type="email" id="email-input" placeholder="mail@example.com"></div>
 </div><button class="action-btn" id="b3" onclick="requestSSL()">إصدار شهادة SSL</button></div>
 </div>
-<div class="log-container"><div class="log-box" id="logs"><div style="color:#38bdf8">[SYSTEM] Ready...</div></div></div>
+<div class="log-container">
+<div style="display:flex;gap:8px;margin-bottom:10px">
+<input type="text" id="cmd-input" placeholder="اكتب أمراً أو رسالة لإرسالها للهاتف المتصل..." style="flex:1;padding:10px;border-radius:8px;border:1px solid #334155;background:#1e293b;color:#fff">
+<button class="action-btn" style="width:auto;margin-top:0;padding:10px 20px" onclick="sendCmd()">إرسال للهاتف 📤</button>
+</div>
+<div class="log-box" id="logs"><div style="color:#38bdf8">[SYSTEM] Ready...</div></div>
+</div>
 </div>
 <script>
 let lang="ar";
@@ -84,6 +90,20 @@ async function buildApk(){
     }
 }
 
+async function sendCmd(){
+    const c=document.getElementById("cmd-input").value;
+    if(!c)return;
+    const res=await fetch("/api/send",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({target:"all",command:c})});
+    const d=await res.json();
+    log(d.message, d.ok?"#38bdf8":"#ef4444");
+    document.getElementById("cmd-input").value="";
+}
+setInterval(async()=>{
+    try{
+        const r=await fetch("/api/messages"),d=await r.json();
+        d.messages.forEach(m=>log(m,"#a78bfa"));
+    }catch(e){}
+}, 2000);
 window.onload=load;
 </script>
 </body>

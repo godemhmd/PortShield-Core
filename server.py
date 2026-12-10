@@ -62,17 +62,56 @@ async def create_ssl_cert(req: SSLReq):
     certs.request_letsencrypt_cert(req.domain.strip(), req.email.strip())
     return {"ok": True, "message": f"تمت محاولة إصدار شهادة SSL للنطاق {req.domain}. راجع الطرفية للتفاصيل."}
 
+active_clients = {}
+recent_messages = []
+
+class CommandReq(BaseModel):
+    target: str = "all"
+    command: str
+
+@app.post("/api/send")
+async def send_command_to_client(req: CommandReq):
+    if not active_clients:
+        return {"ok": False, "message": "لا يوجد أي هاتف متصل حالياً."}
+    sent = 0
+    for cid, ws in list(active_clients.items()):
+        if req.target == "all" or req.target == cid:
+            try:
+                await ws.send_json({"type": "CMD", "payload": req.command})
+                sent += 1
+            except Exception:
+                active_clients.pop(cid, None)
+    print(f"[>] تم إرسال الأمر إلى ({sent}) جهاز: {req.command}")
+    return {"ok": True, "message": f"تم إرسال الأمر بنجاح إلى ({sent}) جهاز."}
+
+@app.get("/api/messages")
+async def get_messages():
+    msgs = list(recent_messages)
+    recent_messages.clear()
+    return {"clients": list(active_clients.keys()), "messages": msgs}
+
 @app.websocket("/ws")
 async def websocket_endpoint(websocket: WebSocket):
     await websocket.accept()
     client_ip = websocket.client.host
-    print(f"[+] اتصال جديد وارد من: {client_ip}")
+    client_id = f"{client_ip}:{websocket.client.port}"
+    active_clients[client_id] = websocket
+    msg_in = f"[+] اتصال مستمر جديد من: {client_id}"
+    print(msg_in)
+    recent_messages.append(msg_in)
     try:
         while True:
             data = await websocket.receive_json()
-            await websocket.send_json({"status": "received", "type": data.get("type", "DATA")})
+            content = data.get("message") or data.get("payload") or str(data)
+            log_line = f"[📩 رسالة من {client_id}]: {content}"
+            print(log_line)
+            recent_messages.append(log_line)
+            await websocket.send_json({"status": "received", "reply": f"تم الاستلام: {content}"})
     except WebSocketDisconnect:
-        print(f"[-] انقطع الاتصال مع: {client_ip}")
+        active_clients.pop(client_id, None)
+        msg_out = f"[-] انقطع الاتصال مع: {client_id}"
+        print(msg_out)
+        recent_messages.append(msg_out)
 
 
 apk_builder = APKBuilder()
